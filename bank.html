@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Sylvaria Bank – Dashboard</title>
+    <link rel="stylesheet" href="style.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@3.6.0"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chartjs-adapter-date-fns@2.0.0"></script>
+    <style>
+        body {
+            font-family: 'Segoe UI', sans-serif;
+            background-color: #f0f4f8;
+            margin: 20px;
+            color: #333;
+        }
+
+        .container {
+            max-width: 800px;
+            margin: auto;
+            background: #fff;
+            padding: 20px;
+            border-radius: 12px;
+            box-shadow: 0 0 10px rgba(0,0,0,0.1);
+        }
+
+        h1, h2, h3 {
+            color: #2c3e50;
+            margin-top: 30px;
+        }
+
+        label {
+            display: block;
+            margin-top: 10px;
+            font-weight: bold;
+        }
+
+        input {
+            width: 100%;
+            padding: 8px;
+            margin-top: 5px;
+            border-radius: 6px;
+            border: 1px solid #ccc;
+        }
+
+        button {
+            margin-top: 15px;
+            padding: 10px 20px;
+            background-color: #3498db;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+        }
+
+            button:hover {
+                background-color: #2980b9;
+            }
+
+        #logoutBtn {
+            background-color: #e74c3c;
+            margin-top: 20px;
+        }
+
+            #logoutBtn:hover {
+                background-color: #c0392b;
+            }
+
+        .section {
+            margin-top: 30px;
+            border-top: 2px dashed #ccc;
+            padding-top: 20px;
+        }
+
+        .admin-section {
+            background-color: #f9f9ff;
+            border: 2px solid #8e44ad;
+            padding: 20px;
+            border-radius: 12px;
+            margin-top: 30px;
+        }
+
+            .admin-section h3 {
+                color: #8e44ad;
+            }
+
+        ul {
+            padding-left: 20px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>💰 Sylvaria Bank Dashboard</h1>
+        <p><strong>Name:</strong> <span id="userName"></span></p>
+        <p><strong>SYDID:</strong> <span id="userSYDID"></span> <button onclick="copySYDID()">📋 Copy</button></p>
+        <p><strong>Balance:</strong> <span id="balance">0</span> SYD</p>
+
+        <label for="amount">Withdraw Amount</label>
+        <input type="number" id="amount" placeholder="Enter SYD amount">
+
+        <label for="reason">Reason for Withdrawal</label>
+        <input type="text" id="reason" placeholder="e.g., Stuffie Plaza rent">
+
+        <button onclick="withdraw()">Withdraw</button>
+
+        <div class="section">
+            <h3>🎁 Send SYD to Another Citizen</h3>
+            <label for="recipient">Recipient Name</label>
+            <input type="text" id="recipient" placeholder="e.g., Coffee Shop Clerk">
+            <label for="transferAmount">Amount to Send</label>
+            <input type="number" id="transferAmount" placeholder="Enter SYD amount">
+            <button onclick="transfer()">Send Gift</button>
+        </div>
+
+        <div id="newsFeed"></div>
+
+            <div class="section">
+                <h3>📜 Transaction History</h3>
+                <ul id="transactionLog"></ul>
+            </div>
+
+            <div class="section">
+                <h3>🔔 Notifications</h3>
+                <ul id="notifications"></ul>
+            </div>
+
+            <div id="adminPanel" class="admin-section" style="display:none;">
+                <h2>🛡️ Sylvaria Government Control Panel</h2>
+                <button onclick="collectMonthlyTax()">Collect Monthly Tax</button>
+                <button onclick="giveMonthlyInterest()">Give Monthly Interest</button>
+                <p><strong>📊 Monthly Tax Collected:</strong> <span id="monthlyTaxTotal">0.00</span></p>
+                <p><strong>🔥 Burned SYD (Tax):</strong> <span id="burnedSYD">0.00</span></p>
+
+
+                <label for="timeRange">Chart Time Range</label>
+                <select id="timeRange">
+                    <option value="24">Last 24 Hours</option>
+                    <option value="168">Last 7 Days</option>
+                </select>
+
+                <div>
+                    <strong>Exchange Rate State:</strong>
+                    <span id="exchangeRateState"></span>
+                    <span id="exchangeRateValue"></span>
+                </div>
+                <div>
+                    <strong>Inflation State:</strong>
+                    <span id="inflationState"></span>
+                    <span id="inflationValue"></span>
+                </div>
+
+                <div>
+                    <strong>Overall Rating:</strong>
+                    <span id="overallRating"></span>
+                </div>
+
+                <div>
+                    <span id="overallReason" style="display:block; margin-top:4px; font-size:0.95em;"></span>
+                    <span id="overallImprovement" style="display:block; margin-top:2px; font-size:0.95em; color:#34495e;"></span>
+                </div>
+
+                <div id="combinedRecommendations"></div>
+
+                <h3>💼 Change Tax Amounts</h3>
+                <label for="taxRateHigh">Tax Rate for ≥ 500 SYD</label>
+                <input type="number" id="taxRateHigh" step="0.01" min="0" max="100" placeholder="e.g., 15">
+                <label for="taxRateMid">Tax Rate for ≥ 200 SYD</label>
+                <input type="number" id="taxRateMid" step="0.01" min="0" max="100" placeholder="e.g., 10">
+                <label for="taxRateLow">Tax Rate for ≥ 50 SYD</label>
+                <input type="number" id="taxRateLow" step="0.01" min="0" max="100" placeholder="e.g., 5">
+                <button id="confirmTaxRatesBtn">Confirm Tax Rates</button>
+
+                <button onclick="renderExchangeRateChart()">📈 Refresh Chart</button>
+                <canvas id="exchangeRateChart" width="600" height="300"></canvas>
+                <p><strong>📅 Last Update:</strong> <span id="lastUpdateTime">--</span></p>
+                <p><strong>Admin:</strong> <span id="adminName"></span> (<span id="adminSYDID"></span>)</p>
+                <p><strong>Government Funds:</strong> <span id="govBalance"></span> SYD</p>
+
+                <h3>🧭 Economic Dashboard</h3>
+                <p><strong>📅 Last Update:</strong> <span id="lastUpdateTime">--</span></p>
+                <div>
+                    <b>Total SYD in Circulation:</b> <span id="totalSYD">--</span>
+                </div>
+                <div>
+                    <b>Exchange Rate:</b> <span id="exchangeRate">--</span> <span id="exchangeRateValue"></span>
+                </div>
+                <div>
+                    <b>Estimated Inflation Rate:</b> <span id="estimatedInflationRate">--</span>
+                </div>
+                <div>
+                    <b>Inflation (Dashboard):</b> <span id="inflationValueDashboard">--</span>
+                </div>
+
+                <h3>🧠 Citizen Sentiment Meter</h3>
+                <div id="sentimentMeter">
+                    <strong>Score:</strong> <span id="sentimentScore">--</span>
+                    <strong>Mood:</strong> <span id="sentimentMood">--</span>
+                    <ul>
+                        <li>Spending Velocity: <span id="velocityScore">--</span></li>
+                        <li>Engagement Rate: <span id="engagementRate">--</span></li>
+                        <li>Wealth Stability: <span id="stabilityScore">--</span></li>
+                        <li>Inflation Relief: <span id="scarcityScore">--</span></li>
+                    </ul>
+                </div>
+                <div id="sentimentRealtimeExplanation" style="font-size:0.97em; color:#555; margin-top:10px;"></div>
+
+                <h3>🎖️ Citizen Wealth Overview</h3>
+                <ul id="citizenWealth"></ul>
+
+                <h3>🗳️ Citizen Feedback & Polls</h3>
+                <div id="pollSection">
+                    <label for="pollQuestion">Poll Question</label>
+                    <input type="text" id="pollQuestion" placeholder="e.g., Should we lower taxes?">
+                    <button id="createPollBtn">Create Poll</button>
+                    <div id="activePoll"></div>
+                </div>
+
+                <h3>📰 Economic News & Events</h3>
+                <div id="newsSection">
+                    <label for="newsInput">Post News/Event</label>
+                    <input type="text" id="newsInput" placeholder="e.g., New tax law passed">
+                    <button id="postNewsBtn">Post</button>
+                    <ul id="newsFeed"></ul>
+                </div>
+
+                <h3>🏦 Savings & Loans</h3>
+                <label for="interestRate">Interest Rate (%)</label>
+                <input type="number" id="interestRate" step="0.01" min="0" max="100" placeholder="e.g., 2">
+                <button id="setInterestBtn">Set Interest Rate</button>
+                <div id="savingsLoansSection"></div>
+
+                <h3>💹 Wealth Distribution</h3>
+                <canvas id="wealthDistributionChart" width="400" height="200"></canvas>
+
+                <h3>🎁 Distribute Bonus SYD</h3>
+                <label for="bonusRecipient">Recipient Name</label>
+                <input type="text" id="bonusRecipient" placeholder="e.g., Ryan">
+                <label for="bonusAmount">Bonus Amount</label>
+                <input type="number" id="bonusAmount" placeholder="Enter SYD amount">
+                <label for="bonusReason">Reason</label>
+                <input type="text" id="bonusReason" placeholder="e.g., Event Participation">
+                <button onclick="distributeBonus()">Send Bonus</button>
+
+                <h3>🕵️ View All Transactions</h3>
+                <ul id="allTransactions"></ul>
+
+                <h3>📊 Advanced Analytics</h3>
+                <canvas id="spendingTrendChart" width="400" height="200"></canvas>
+
+                <h3>🗄️ Data Backup & Restore</h3>
+                <button id="backupBtn">Backup Data</button>
+                <input type="file" id="restoreInput" style="display:none;" accept=".json" />
+                <button id="restoreBtn">Restore Data</button>
+
+
+                <!-- Admin Panel: Global Gift -->
+                <input type="number" id="globalGiftAmount" value="3" min="0" step="0.01" placeholder="Gift amount (SYD)">
+                <button id="setGlobalGiftBtn">Gift 3 SYD to All on Next Login</button>
+            </div>
+
+            <button id="logoutBtn" onclick="logout()">Logout</button>
+            <p id="message"></p>
+        </div>
+
+        <script src="bank.js"></script>
+</body>
+</html>
